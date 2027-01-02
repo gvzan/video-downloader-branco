@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "br/anco — sessão local",
+  "version": "10.0.8",
+  "description": "Integra a sessão dos sites autorizados ao programa local, somente quando necessário.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApWyHuni6ctJBhHzDsFqW5TOgE8UXCUlsoujJSlv4EV2SF+m++UirmLtrPiMvKiUdXW3Ta9E429O81cvYU2mY8f77FQs1aI4pTSesHbajQN2lazXIZx/MYs5eLM0XHxRTcPvEh9k6xXJNgLsjdwPoZJQZ4DThuIKJPS/wus0QMSJxQw6tHwvMPH+cCNmBUyaUL1WnlK5G2s7RKd1lVvTFbKGaMBjdbMwjWiD8rMl6efYktNl/Py6D1/7pQp8p/b2JXq5Ah0HTUmjP1hFIiyFHZpwAZMH05xCObnoYCId4jw6qECmiDS7WfFC5rft4HSGAxs8kFKJcPRCm2uTllN+ciQIDAQAB",
+  "incognito": "not_allowed",
+  "permissions": [
+    "cookies",
+    "nativeMessaging",
+    "storage",
+    "alarms"
+  ],
+  "optional_host_permissions": [
+    "https://*.youtube.com/*",
+    "https://*.instagram.com/*",
+    "https://*.reddit.com/*",
+    "https://*.tiktok.com/*",
+    "https://*.facebook.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Video Downloader Branco",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/branco16.png",
+      "32": "icons/branco32.png",
+      "48": "icons/branco48.png",
+      "128": "icons/branco128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/branco16.png",
+    "32": "icons/branco32.png",
+    "48": "icons/branco48.png",
+    "128": "icons/branco128.png"
+  }
+}
