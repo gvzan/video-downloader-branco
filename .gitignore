@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+cookies*.txt
+cookie_preferences.json
+brave_native_manifest.json
+*.log
+instagram_cooldown.json
