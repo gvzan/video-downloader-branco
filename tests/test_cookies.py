@@ -37,7 +37,7 @@ class CookieFlowTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.folder = Path(self.temp.name)
-        self.gui._instagram_cooldown = app.InstagramCooldown(self.folder / "instagram_cooldown.json")
+        self.gui._instagram_cooldown = app.InstagramCooldown(self.folder / "instagram_retry_after.json")
         self.url = "https://example.com/authorized-video.mp4"
 
     def run_worker(self, mode="Brave (feche antes)", profile="", file=""):
