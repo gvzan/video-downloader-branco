@@ -46,7 +46,7 @@ from rate_limit import InstagramCooldown, is_rate_limit, retry_after_seconds
 # Constantes de aplicação
 # ──────────────────────────────────────────────────────────────────────────────
 
-APP_TITLE  = "Video Downloader Branco V10.0.10"
+APP_TITLE  = "Video Downloader Branco V10.0.11"
 APP_SIZE   = "1120x820"
 MIN_SIZE   = (820, 580)
 
@@ -363,7 +363,7 @@ class VideoDownloaderApp(ctk.CTk):
         self.quality_var        = ctk.StringVar(value="Automática")
         self._cookie_preferences = cookie_preferences_path()
         self._instagram_cooldown = InstagramCooldown(
-            self._cookie_preferences.with_name("instagram_cooldown.json"))
+            self._cookie_preferences.with_name("instagram_retry_after.json"))
         self.cookie_browser_var = ctk.StringVar(value=load_cookie_mode(self._cookie_preferences))
         self.cookie_file_var    = ctk.StringVar(value=load_cookie_path(self._cookie_preferences))
         self.cookie_profile_var = ctk.StringVar(value="")
@@ -434,7 +434,7 @@ class VideoDownloaderApp(ctk.CTk):
         ctk.CTkLabel(mark, text="b/", text_color="#FFFFFF", font=ctk.CTkFont(size=30, weight="bold")).pack(expand=True)
         ctk.CTkLabel(header, text="br/anco", font=ctk.CTkFont(size=32, weight="bold"), text_color=COLORS["text"]).grid(row=0, column=1, sticky="sw", pady=(12, 0))
         ctk.CTkLabel(header, text="VIDEO DOWNLOADER  /  Sua biblioteca, do seu jeito.", font=ctk.CTkFont(size=12), text_color=COLORS["muted"]).grid(row=1, column=1, sticky="nw", pady=(0, 14))
-        ctk.CTkLabel(header, text="MP4  ·  V10.0.10", font=ctk.CTkFont(size=12, weight="bold"), text_color=COLORS["muted"]).grid(row=0, column=2, rowspan=2, padx=24)
+        ctk.CTkLabel(header, text="MP4  ·  V10.0.11", font=ctk.CTkFont(size=12, weight="bold"), text_color=COLORS["muted"]).grid(row=0, column=2, rowspan=2, padx=24)
         ctk.CTkFrame(header, height=1, fg_color=COLORS["border"], corner_radius=0).grid(row=2, column=0, columnspan=3, sticky="ew")
 
     def _make_card(self, parent: ctk.CTkBaseClass) -> ctk.CTkFrame:
@@ -1775,13 +1775,17 @@ class VideoDownloaderApp(ctk.CTk):
     def _record_instagram_limit(self, error: Any) -> None:
         wait = retry_after_seconds(error)
         stored = self._instagram_cooldown.record(wait)
-        minutes = (self._instagram_cooldown.remaining() + 59) // 60
-        source = ("Retry-After do servidor e espera mínima local"
-                  if wait is not None else "espera mínima local de 30 minutos; servidor não informou prazo")
+        remaining = self._instagram_cooldown.remaining()
         self.ui_queue.put(UiEvent("log", "Instagram: HTTP 429 (excesso de requisições). "
             "Tentativas interrompidas para não prolongar o bloqueio."))
-        self.ui_queue.put(UiEvent("log", f"   Instagram pausado por pelo menos {minutes} min ({source}). "
-            "O prazo não garante a liberação; aguarde e tente manualmente depois. "
+        if remaining:
+            self.ui_queue.put(UiEvent("log", f"   Instagram pausado por {remaining // 60} min {remaining % 60:02d} s "
+                "(Retry-After do servidor). O prazo não garante a liberação; aguarde e tente manualmente depois."))
+        else:
+            self.ui_queue.put(UiEvent("log", "   Sem prazo de espera ativo informado pelo Instagram. "
+                "Não há bloqueio fixo do aplicativo: quando achar adequado, inicie uma nova fila manualmente. "
+                "Evite insistir se o HTTP 429 persistir."))
+        self.ui_queue.put(UiEvent("log", "   Os demais links do Instagram nesta fila serão adiados. "
             "Outras plataformas continuam normalmente."))
         if not stored:
             self.ui_queue.put(UiEvent("log", "   Aviso: não foi possível salvar a pausa no disco; "
@@ -2067,6 +2071,7 @@ class VideoDownloaderApp(ctk.CTk):
         successes = 0
         failures  = 0
         deferred  = 0
+        instagram_limited = False
 
         for index, url in enumerate(urls, start=1):
             if self.cancel_event.is_set():
@@ -2077,9 +2082,13 @@ class VideoDownloaderApp(ctk.CTk):
                 remaining = self._instagram_cooldown.remaining()
                 if remaining:
                     deferred += 1
-                    minutes = (remaining + 59) // 60
-                    self.ui_queue.put(UiEvent("log", f"Instagram adiado ({minutes} min restantes): "
+                    self.ui_queue.put(UiEvent("log", f"Instagram adiado (Retry-After: {remaining // 60} min {remaining % 60:02d} s restantes): "
                         "nenhuma nova requisição enviada."))
+                    continue
+                if instagram_limited:
+                    deferred += 1
+                    self.ui_queue.put(UiEvent("log", "Instagram adiado após HTTP 429 nesta fila: "
+                        "nenhuma nova requisição enviada. Inicie uma nova fila manualmente quando achar adequado."))
                     continue
 
             self.ui_queue.put(UiEvent("status",   f"Baixando {index}/{total}: {url}"))
@@ -2131,6 +2140,7 @@ class VideoDownloaderApp(ctk.CTk):
             except (DownloadError, CookieLoadError) as exc:
                 failures  += 1
                 if self._is_instagram_url(url) and self._is_rate_limit(exc):
+                    instagram_limited = True
                     self._record_instagram_limit(exc)
                     continue
                 clean_exc  = strip_ansi(exc)
@@ -2148,6 +2158,7 @@ class VideoDownloaderApp(ctk.CTk):
             except Exception as exc:
                 failures += 1
                 if self._is_instagram_url(url) and self._is_rate_limit(exc):
+                    instagram_limited = True
                     self._record_instagram_limit(exc)
                     continue
                 self.ui_queue.put(UiEvent("log", f"💥 Erro inesperado em {url}: {strip_ansi(exc)}"))

@@ -7,3 +7,4 @@ cookie_preferences.json
 brave_native_manifest.json
 *.log
 instagram_cooldown.json
+instagram_retry_after.json

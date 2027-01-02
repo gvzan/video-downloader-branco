@@ -46,3 +46,11 @@ V10.0.6: quatro novos testes validam o uso direto da sessão, fechamento do flux
 ## Confirmação posterior do usuário — V10.0.10
 
 O usuário confirmou que conseguiu baixar o Reel do Instagram que havia retornado HTTP 429 anteriormente, utilizando a V10.0.10. Trata-se de confirmação de uso real pelo usuário, não de uma nova inspeção independente do arquivo baixado. O download bem-sucedido não implica que limites futuros do Instagram tenham sido eliminados.
+
+## Validação V10.0.11 - 02/01/2027
+
+- Removido o prazo artificial de 30 minutos. O app respeita apenas um `Retry-After` positivo informado pelo serviço; ao atualizar, o arquivo antigo que não distinguia a origem da pausa deixa de ser usado. Após 429, os demais links do Instagram da fila atual são adiados, sem novas tentativas automáticas.
+- 87 testes Python aprovados (incluindo a comunicação real local com o host nativo, iniciado diretamente pelo Python disponível, não pelo BAT), usando dependências Python instaladas. Os testes de download utilizam respostas e sessões fictícias.
+- 6 testes JavaScript aprovados. A extensão permanece na mesma versão, pois seu código e suas permissões não mudaram.
+- O formato e o endereço do post informado pelo usuário foram testados localmente em dois casos adicionais, com HTTP 429 sem prazo e uma nova tentativa manual simulada, incluindo o modo Instagram logado pela extensão. O endereço pessoal não integra os testes de publicação.
+- Foram testados prazos curtos e longos, reinício, arquivo antigo, validação de cabeçalhos inválidos, fila mista e ausência de retomada automática. Não foi possível executar o download real nem testar a interface com os navegadores nesta rodada; a rede do terminal está restrita. A liberação efetiva do Instagram continua dependendo do serviço.

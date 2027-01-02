@@ -1,4 +1,4 @@
-"""Local Instagram request cooldown. No automatic retries or session data."""
+"""Persist only an explicit Instagram Retry-After. No automatic retries or session data."""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,6 @@ import time
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-DEFAULT_WAIT = 30 * 60
 _RATE_TEXT = re.compile(
     r"\b(?:http(?: error)?[ :]+|status(?: code)?[ :]+)429\b"
     r"|too many requests|exceeded the rate[- ]limit|rate[- ]limit exceeded",
@@ -51,8 +50,12 @@ def retry_after_seconds(error, now: float | None = None) -> float | None:
         if not _rate_node(item):
             continue
         saved = getattr(item, "retry_after", None)
-        if isinstance(saved, (int, float)) and math.isfinite(saved) and saved >= 0:
-            waits.append(saved)
+        if isinstance(saved, (int, float)) and not isinstance(saved, bool):
+            try:
+                if math.isfinite(saved) and saved >= 0 and math.isfinite(now + saved):
+                    waits.append(saved)
+            except OverflowError:
+                pass
         for holder in (item, getattr(item, "response", None)):
             headers = getattr(holder, "headers", None)
             if headers is None:
@@ -77,7 +80,7 @@ def retry_after_seconds(error, now: float | None = None) -> float | None:
 
 
 class InstagramCooldown:
-    """A single deadline shared by Instagram links and preserved on restart."""
+    """A server-requested deadline shared by Instagram links and preserved on restart."""
     def __init__(self, path: Path):
         self.path = path
         self.deadline = 0.0
@@ -87,7 +90,7 @@ class InstagramCooldown:
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
             value = data["until"]
-            if isinstance(value, (int, float)) and math.isfinite(value):
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
                 self.deadline = max(self.deadline, float(value))
         except (OSError, ValueError, KeyError, TypeError, OverflowError):
             pass
@@ -96,9 +99,15 @@ class InstagramCooldown:
     def record(self, retry_after: float | None, now: float | None = None) -> bool:
         now = time.time() if now is None else now
         self.remaining(now)
-        # A conservative local minimum is not a prediction of server release.
-        wait = max(DEFAULT_WAIT, retry_after or 0)
-        self.deadline = max(self.deadline, now + wait)
+        # No invented deadline when the server provides no usable delay.
+        if not isinstance(retry_after, (int, float)) or isinstance(retry_after, bool):
+            return True
+        try:
+            if not math.isfinite(retry_after) or retry_after <= 0 or not math.isfinite(now + retry_after):
+                return True
+        except OverflowError:
+            return True
+        self.deadline = max(self.deadline, now + retry_after)
         temporary = None
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)

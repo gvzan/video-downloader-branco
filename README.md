@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="./VideoDownloaderBranco-V10.0.10-Windows.zip"><strong>Baixar para Windows · V10.0.10</strong></a>
+  <a href="https://github.com/gvzan/video-downloader-branco/releases/download/v10.0.11/VideoDownloaderBranco-V10.0.11-Windows.zip"><strong>Baixar para Windows · V10.0.11</strong></a>
   ·
   <a href="./TESTES_REAIS.md">Testes e compatibilidade</a>
 </p>
@@ -29,7 +29,7 @@ Organiza vídeos próprios ou autorizados em uma fila de downloads, permite sele
 
 ## Instalação rápida
 
-1. Baixe o [ZIP completo](./VideoDownloaderBranco-V10.0.10-Windows.zip) e extraia todos os arquivos em uma pasta permanente.
+1. Baixe o [ZIP completo da V10.0.11](https://github.com/gvzan/video-downloader-branco/releases/download/v10.0.11/VideoDownloaderBranco-V10.0.11-Windows.zip) e extraia todos os arquivos em uma pasta permanente.
 2. Instale Python 3.11 ou superior com Tcl/Tk, se ainda não estiver instalado.
 3. Execute **iniciar.bat**. Ele prepara o ambiente, verifica as dependências e tenta instalar componentes necessários via WinGet.
 4. Cole o link de um vídeo que você tem autorização para baixar, selecione a qualidade e a pasta de destino.
@@ -56,16 +56,17 @@ O navegador pode permanecer aberto. Conecte somente um navegador/perfil por vez.
 
 ## Instagram e HTTP 429
 
-Se o Instagram limitar as requisições, o br/anco interrompe as novas tentativas do site, aguarda no mínimo 30 minutos ou o prazo maior informado pelo servidor e mantém as demais plataformas disponíveis. A pausa também é preservada ao reiniciar.
+Na V10.0.11, se o Instagram retornar HTTP 429, o br/anco interrompe as tentativas do Instagram na fila atual; as demais plataformas continuam normalmente. Não existe mais uma espera fixa de 30 minutos. Se o servidor não informar um prazo válido, uma nova fila pode ser iniciada manualmente quando você considerar adequado. Se informar um `Retry-After` positivo, somente esse prazo é respeitado e preservado ao reiniciar o app.
 
-Não há tentativa automática após o prazo. A liberação do limite depende do Instagram.
+Não há tentativa automática após o prazo. A liberação do limite depende do Instagram: evite insistir enquanto o serviço continua retornando HTTP 429. A V10.0.11 usa um novo arquivo local para registrar apenas prazos explícitos do servidor; as antigas pausas sem identificação de origem não são reutilizadas.
 
 ## Validação desta versão
 
 | Verificação | Resultado |
 | --- | --- |
 | Instagram V10.0.10 | Download real confirmado pelo usuário no Windows |
-| Python | 84 verificações aprovadas (incluindo simulações e relay local) |
+| Instagram V10.0.11 | Fluxo de 429 e nova tentativa manual validado com respostas simuladas; download real pendente |
+| Python | 87 testes aprovados (incluindo simulações e relay local) |
 | JavaScript | 6 testes da extensão aprovados |
 | Brave | Validado anteriormente |
 | Chrome e Edge | Integração implementada; testes reais específicos ainda pendentes |
@@ -77,7 +78,7 @@ Os resultados anteriores de outras plataformas e as limitações estão document
 - **Extensão desconectada:** abra o programa pelo iniciador, conecte a extensão e clique em Testar extensão.
 - **Dependências ausentes:** execute `iniciar.bat --verificar`.
 - **Testes locais:** após preparar o ambiente pelo iniciador, execute `testar.bat`.
-- **HTTP 429:** aguarde o fim do limite indicado. Não insista em novas requisições.
+- **HTTP 429:** respeite o prazo informado pelo servidor, se houver. Sem prazo, não há bloqueio fixo do app; evite insistir enquanto o erro persistir.
 
 ## Uso responsável
 
